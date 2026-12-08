@@ -1,116 +1,112 @@
 import { Router } from "express";
+import { pool } from "../db.js";
 import { parseId, valideazaInterventie } from "../validation.js";
 
 const router = Router();
 
-// Etapa 9: datele stau în memorie și se resetează la repornire (Etapa 10 le mută în MariaDB)
-let interventii = [
-  {
-    id: 1,
-    interventie: "Revizie motor B58 3.0L & Schimb ulei Ravenol — BMW M240i (G42)",
-    serviceType: "Mechanics",
-    completed: true,
-  },
-  {
-    id: 2,
-    interventie: "Montaj lip față M-Sport cu adeziv poliuretanic — BMW Seria 3 (G20)",
-    serviceType: "Bodywork",
-    completed: false,
-  },
-  {
-    id: 3,
-    interventie: "Diagnoză oficială ISTA+ & Update iDrive — BMW Seria 5 (G30)",
-    serviceType: "Electrical",
-    completed: false,
-  },
-  {
-    id: 4,
-    interventie: "Schimb distribuție pe lanț N47 & Curățare admisie — BMW 320d (F30)",
-    serviceType: "Mechanics",
-    completed: false,
-  },
-  {
-    id: 5,
-    interventie: "Sablare etriere frână & Vopsire electrostatică M-Blue — BMW M4",
-    serviceType: "Bodywork",
-    completed: false,
-  },
-  {
-    id: 6,
-    interventie: "Spălare dinamică cutie automată ZF 8HP — BMW X5 xDrive",
-    serviceType: "Mechanics",
-    completed: false,
-  },
-  {
-    id: 7,
-    interventie: "Polisare lac Multi-Stage & Protecție Ceramică 9H — BMW M340i",
-    serviceType: "Bodywork",
-    completed: false,
-  },
-];
+// Etapa 10: utilizator demo fix (în Etapa 11 este înlocuit cu id-ul din JWT)
+const DEMO_USER_ID = 1;
 
-let nextId = 8;
+const SELECT_INTERVENTIE = `
+  SELECT i.id, i.interventie, i.completed, i.serviceType, i.categorie_id,
+         c.nume AS categorie_nume, i.created_at
+  FROM interventii i
+  LEFT JOIN categorii c ON c.id = i.categorie_id
+`;
 
-function gasesteIndex(req, res) {
+function mapInterventie(row) {
+  return { ...row, completed: Boolean(row.completed) };
+}
+
+async function getInterventie(id, userId) {
+  const [rows] = await pool.query(
+    `${SELECT_INTERVENTIE} WHERE i.id = ? AND i.user_id = ?`,
+    [id, userId]
+  );
+  return rows.length ? mapInterventie(rows[0]) : null;
+}
+
+async function loadInterventie(req, res) {
   const id = parseId(req.params.id);
   if (!id) {
     res.status(400).json({ error: "Id invalid" });
-    return -1;
+    return null;
   }
 
-  const index = interventii.findIndex((item) => item.id === id);
-  if (index === -1) {
+  const item = await getInterventie(id, DEMO_USER_ID);
+  if (!item) {
     res.status(404).json({ error: "Intervenția nu există" });
-    return -1;
+    return null;
   }
 
-  return index;
+  return item;
 }
 
 // GET /interventii
-router.get("/", (req, res) => {
-  res.json(interventii);
+router.get("/", async (req, res) => {
+  const [rows] = await pool.query(
+    `${SELECT_INTERVENTIE} WHERE i.user_id = ? ORDER BY i.completed ASC, i.created_at DESC, i.id DESC`,
+    [DEMO_USER_ID]
+  );
+  res.json(rows.map(mapInterventie));
 });
 
 // GET /interventii/:id
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  res.json(interventii[index]);
+router.get("/:id", async (req, res) => {
+  const item = await loadInterventie(req, res);
+  if (item) res.json(item);
 });
 
 // POST /interventii
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { erori, date } = valideazaInterventie(req.body ?? {});
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
 
-  const noua = { id: nextId++, ...date };
-  interventii.push(noua);
-  res.status(201).json(noua);
+  const [result] = await pool.query(
+    `INSERT INTO interventii (user_id, categorie_id, interventie, completed, serviceType)
+     VALUES (?, ?, ?, ?, ?)`,
+    [DEMO_USER_ID, date.categorie_id, date.interventie, date.completed, date.serviceType]
+  );
+
+  res.status(201).json(await getInterventie(result.insertId, DEMO_USER_ID));
 });
 
 // PATCH /interventii/:id
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+router.patch("/:id", async (req, res) => {
+  const item = await loadInterventie(req, res);
+  if (!item) return;
 
   const { erori, date } = valideazaInterventie(req.body ?? {}, { partial: true });
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
 
-  interventii[index] = { ...interventii[index], ...date };
-  res.json(interventii[index]);
+  const coloane = Object.keys(date);
+  if (coloane.length === 0) {
+    return res.status(400).json({ error: "Nimic de actualizat" });
+  }
+
+  const set = coloane.map((col) => `${col} = ?`).join(", ");
+  await pool.query(
+    `UPDATE interventii SET ${set} WHERE id = ? AND user_id = ?`,
+    [...coloane.map((col) => date[col]), item.id, DEMO_USER_ID]
+  );
+
+  res.json(await getInterventie(item.id, DEMO_USER_ID));
 });
 
 // DELETE /interventii/:id
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+router.delete("/:id", async (req, res) => {
+  const item = await loadInterventie(req, res);
+  if (!item) return;
 
-  interventii.splice(index, 1);
+  await pool.query("DELETE FROM interventii WHERE id = ? AND user_id = ?", [
+    item.id,
+    DEMO_USER_ID,
+  ]);
+
   res.status(204).end();
 });
 

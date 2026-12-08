@@ -9,10 +9,10 @@ async function request(path, options = {}) {
     },
   });
 
- if (!res.ok) {
-  const body = await res.json().catch(() => ({}));
-  throw new Error(body.error || `Eroare server: ${res.status}`);
-}
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || `Eroare server: ${res.status}`);
+  }
 
   if (res.status === 204) return null;
   return res.json();
@@ -42,4 +42,8 @@ export function updateInterventie(id, changes) {
 
 export function deleteInterventie(id) {
   return request(`/interventii/${id}`, { method: "DELETE" });
+}
+
+export function fetchCategorii() {
+  return request("/categorii");
 }

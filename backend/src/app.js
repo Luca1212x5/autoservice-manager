@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import interventiiRouter from "./routes/interventii.js";
+import categoriiRouter from "./routes/categorii.js";
 
 const app = express();
 
@@ -12,6 +13,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/interventii", interventiiRouter);
+app.use("/categorii", categoriiRouter);
 
 // Rută necunoscută (404)
 app.use((req, res) => {
@@ -20,6 +22,9 @@ app.use((req, res) => {
 
 // Tratare centralizată a erorilor
 app.use((err, req, res, next) => {
+  if (err.code === "ER_NO_REFERENCED_ROW_2") {
+    return res.status(400).json({ error: "Categoria nu există" });
+  }
   console.error(err);
   const status = err.status || 500;
   res.status(status).json({ error: status === 500 ? "Eroare internă" : err.message });

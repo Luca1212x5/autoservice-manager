@@ -28,6 +28,9 @@ export default function InterventieCard({ interventie, onToggle, onDelete }) {
           <span className={`badge badge-${interventie.serviceType.toLowerCase()}`}>
             {ETICHETE_SERVICII[interventie.serviceType] ?? interventie.serviceType}
           </span>
+          {interventie.categorie_nume && (
+            <span className={styles.categorie}>{interventie.categorie_nume}</span>
+          )}
         </div>
       </div>
 

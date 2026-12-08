@@ -2,5 +2,6 @@
   "resource": "interventii",
   "title": "interventie",
   "done": "completed",
-  "sample": { "serviceType": "Bodywork" }
+  "sample": { "serviceType": "Mechanics", "categorie_id": 1 },
+  "categories": "categorii"
 }

@@ -3,10 +3,20 @@ import { TIPURI_SERVICII } from "../constants.js";
 import styles from "./TaskForm.module.css";
 
 const TITLU_MAX = 100;
+const GOL = { interventie: "", serviceType: "Mechanics", categorie_id: null, completed: false };
 
-export default function TaskForm({ onAdd }) {
-  const [interventie, setInterventie] = useState("");
-  const [serviceType, setServiceType] = useState("Mechanics");
+export default function TaskForm({
+  categorii = [],
+  initial = GOL,
+  onSubmit,
+  submitLabel = "Deschide Fișă",
+  resetDupaSalvare = true,
+  arataStatus = false,
+}) {
+  const [interventie, setInterventie] = useState(initial.interventie);
+  const [serviceType, setServiceType] = useState(initial.serviceType);
+  const [categorieId, setCategorieId] = useState(initial.categorie_id ?? null);
+  const [completed, setCompleted] = useState(Boolean(initial.completed));
   const [eroare, setEroare] = useState("");
   const [trimite, setTrimite] = useState(false);
 
@@ -29,9 +39,18 @@ export default function TaskForm({ onAdd }) {
     setTrimite(true);
 
     try {
-      await onAdd({ interventie: interventie.trim(), serviceType, completed: false });
-      setInterventie("");
-      setServiceType("Mechanics");
+      await onSubmit({
+        interventie: interventie.trim(),
+        serviceType,
+        categorie_id: categorieId,
+        completed,
+      });
+      if (resetDupaSalvare) {
+        setInterventie(GOL.interventie);
+        setServiceType(GOL.serviceType);
+        setCategorieId(GOL.categorie_id);
+        setCompleted(GOL.completed);
+      }
     } catch (err) {
       setEroare(err.message);
     } finally {
@@ -70,8 +89,38 @@ export default function TaskForm({ onAdd }) {
           </select>
         </label>
 
+        <label className={styles.group}>
+          <span>Categorie vehicul</span>
+          <select
+            value={categorieId ?? ""}
+            onChange={(e) =>
+              setCategorieId(e.target.value === "" ? null : Number(e.target.value))
+            }
+            data-testid="form-categorie_id"
+          >
+            <option value="">Fără categorie</option>
+            {categorii.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nume}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {arataStatus && (
+          <label className={styles.checkbox}>
+            <input
+              type="checkbox"
+              checked={completed}
+              onChange={(e) => setCompleted(e.target.checked)}
+              data-testid="form-completed"
+            />
+            <span>Finalizată</span>
+          </label>
+        )}
+
         <button type="submit" disabled={trimite} data-testid="form-submit" className="btn">
-          {trimite ? "Se salvează..." : "Deschide Fişă"}
+          {trimite ? "Se salvează..." : submitLabel}
         </button>
       </div>
 

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import InterventieList from "../components/InterventieList.jsx";
 import TaskForm from "../components/TaskForm.jsx";
+import heroCarImg from "../assets/bmw-hero.jpeg";
 import {
   createInterventie,
   deleteInterventie,
+  fetchCategorii,
   fetchInterventii,
   updateInterventie,
 } from "../api.js";
@@ -74,6 +76,7 @@ const CATALOG_SERVICII = [
 
 export default function InterventiiPage() {
   const [interventii, setInterventii] = useState([]);
+  const [categorii, setCategorii] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filtruServiciu, setFiltruServiciu] = useState("");
@@ -82,8 +85,14 @@ export default function InterventiiPage() {
     let ignore = false;
     async function load() {
       try {
-        const data = await fetchInterventii();
-        if (!ignore) setInterventii(data);
+        const [dateInterventii, dateCategorii] = await Promise.all([
+          fetchInterventii(),
+          fetchCategorii(),
+        ]);
+        if (!ignore) {
+          setInterventii(dateInterventii);
+          setCategorii(dateCategorii);
+        }
       } catch (err) {
         if (!ignore) setError(err.message);
       } finally {
@@ -98,7 +107,7 @@ export default function InterventiiPage() {
 
   async function handleAdd(interventieNoua) {
     const creat = await createInterventie(interventieNoua);
-    setInterventii((prev) => [...prev, creat]);
+    setInterventii((prev) => [creat, ...prev]);
   }
 
   async function handleToggle(id) {
@@ -174,8 +183,8 @@ export default function InterventiiPage() {
           </div>
         </div>
         <img
-          src="https://images.pexels.com/photos/170811/pexels-photo-170811.jpeg?auto=compress&cs=tinysrgb&w=1000"
-          alt="BMW M Performance Albastru"
+          src={heroCarImg}
+          alt="BMW M Performance"
           className={styles.heroImg}
         />
       </section>
@@ -263,7 +272,7 @@ export default function InterventiiPage() {
 
         <div className={styles.formWrapper}>
           <h3 className={styles.formTitle}>➕ Adaugă o intervenție nouă</h3>
-          <TaskForm onAdd={handleAdd} />
+          <TaskForm categorii={categorii} onSubmit={handleAdd} />
         </div>
 
         {loading && (
@@ -274,7 +283,7 @@ export default function InterventiiPage() {
 
         {error && (
           <p className="error" data-testid="error">
-            Conexiune pierdută: {error}. Te rugăm să rulezi <code>npm run api</code>.
+            Conexiune pierdută: {error}. Te rugăm să pornești serverul backend.
           </p>
         )}
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import m3FooterImg from "../assets/BMW G80 M3 Competition.jpeg";
 import styles from "./Layout.module.css";
 
 function temaInitiala() {
@@ -94,7 +95,7 @@ export default function Layout() {
             }}
           >
             <img
-              src="/BMW G80 M3 Competition.jpeg"
+              src={m3FooterImg}
               alt="BMW M3 Competition Front View"
               className={styles.m3FrontImg}
             />
