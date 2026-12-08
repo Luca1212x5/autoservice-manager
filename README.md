@@ -7,7 +7,7 @@ A simple web application to manage car repairs and service interventions for mec
 | Intervention | text | required, max 100 chars (e.g., Oil change VW Golf) |
 | Completed | boolean | toggled from the list, default false |
 | Service Type | fixed values | Mechanics, Electrical, Bodywork |
-| Vehicle Category | relation | Car, SUV, Van |
+| Vehicle Category | relation | BMW M-Performance, Seria 3 / 4 / 5, SUV & xDrive |
 | Mechanic | relation | the owner of the item (from week 11) |
 
 ## Sample data used across all stages:
@@ -16,10 +16,12 @@ A simple web application to manage car repairs and service interventions for mec
 3. Paint front bumper BMW, active, Bodywork
 
 ## How to run
-```bash
-cd backend && npm install && npm run dev    # terminal 1, port 3001
-cd frontend && npm install && npm run dev   # terminal 2, port 5173
-```
+    cp .env.example .env
+    cp backend/.env.example backend/.env
+    docker compose up -d
+    cd backend && npm install && npm run dev    # terminal 1, port 3001
+    cd frontend && npm install && npm run dev   # terminal 2, port 5173
+
 Then open `http://localhost:5173` in your browser.
 
 ## Status
@@ -32,6 +34,7 @@ Then open `http://localhost:5173` in your browser.
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
+- [x] Stage 10: MariaDB and full CRUD
 
 ---
 
@@ -231,3 +234,33 @@ Three main pages behind React Router: the list and service catalog (`/`), a deta
 | S9-R5 | no CORS errors in the browser console | https://github.com/Luca1212x5/autoservice-manager/blob/a3668823e6cb792580f64f5fb970195dd183348b/backend/src/app.js#L7 | open console |
 | S9-R6 | README Stage 9 section + AI log | https://github.com/Luca1212x5/autoservice-manager/blob/a3668823e6cb792580f64f5fb970195dd183348b/ai-log/etapa-09.md?plain=1 | read |
 | S9-R7 | commit "Stage 9" pushed | https://github.com/Luca1212x5/autoservice-manager/commit/a3668823e6cb792580f64f5fb970195dd183348b | commit history |
+
+---
+
+## Stage 10: MariaDB and full CRUD
+
+**Description:**
+MariaDB runs in Docker (`mariadb:11.4`). Data lives in three relational tables (`users`, `categorii`, `interventii`), with primary and foreign keys (`ON DELETE CASCADE`, `ON DELETE SET NULL`), parameterized SQL queries (`?`), and a `LEFT JOIN` that brings the vehicle category name with every intervention. Editing (`PATCH`) and deleting (`DELETE`) are supported directly on the detail page via a reusable form (`TaskForm`).
+
+    cp .env.example .env
+    cp backend/.env.example backend/.env
+    docker compose up -d
+
+**AI Usage:**
+- **Tool:** Gemini
+- **Used for:** Configuring `docker-compose.yml` and the relational schema in `database/schema.sql`, setting up the `mysql2/promise` connection pool (`db.js`), rewriting backend routes with parameterized SQL and `LEFT JOIN`, adding `GET /categorii`, and refactoring `TaskForm.jsx` and `InterventieDetaliuPage.jsx` for full CRUD.
+- **AI Log:** See [`ai-log/etapa-10.md`](ai-log/etapa-10.md)
+
+### Stage 10 Checklist
+
+| ID | Requirement | Where (permalink) | How to check |
+| --- | --- | --- | --- |
+| S10-R1 | three tables with primary and foreign keys | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/database/schema.sql#L14-L41 | read |
+| S10-R2 | data survives server and container restart | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/docker-compose.yml#L18-L29 | restart, refresh |
+| S10-R3 | list shows the category name via JOIN | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/backend/src/routes/interventii.js#L10-L15 | open the list |
+| S10-R4 | add, edit, toggle, delete from the UI | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/frontend/src/pages/InterventieDetaliuPage.jsx#L43-L148 | try each |
+| S10-R5 | no SQL built from client values | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/backend/src/routes/interventii.js#L45-L106 | search for `${` in queries |
+| S10-R6 | .env not on GitHub, app user is not root | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/.gitignore | repo file list |
+| S10-R7 | compose up starts the DB, down -v resets it | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/docker-compose.yml#L1-L29 | run both |
+| S10-R8 | README Stage 10 section + AI log | https://github.com/Luca1212x5/autoservice-manager/blob/de5204fbce5659a0ff74a9815ad6edf43b17dfb2/ai-log/etapa-10.md?plain=1 | read |
+| S10-R9 | commit "Stage 10" pushed | https://github.com/Luca1212x5/autoservice-manager/commit/de5204fbce5659a0ff74a9815ad6edf43b17dfb2 | commit history |
